@@ -39,6 +39,9 @@ Disponible en `http://localhost:5173`. Instala dependencias si falta `node_modul
 | Rol | Usuario | Contraseña |
 |---|---|---|
 | Admin | `JesuCristo` | `YoSoyElSalvador` |
+| Admin | `PablitoElBasado` | `LaTumbaEstaVacia` |
+| Cajero | `PedroElCasado` | `CortareOrejas123` |
 | Cajero | `JuanElAmado` | `EnElPrincipioOmg` |
+| Cajero | `TomasitoElIncredulito` | `VerParaCreer` |
 
-El cajero solo puede iniciar sesión desde las 06:00.
+Los cajeros solo pueden iniciar sesión desde las 06:00.
