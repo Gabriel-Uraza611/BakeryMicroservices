@@ -22,6 +22,15 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
             Long workdayId, Integer tableNumber, OrderType orderType, OrderState state);
 
     @EntityGraph(attributePaths = "items")
-    @Query("select o from Order o where o.id = :id")
+    @Query("select distinct o from Order o where o.id = :id")
     Optional<Order> findWithItemsById(@Param("id") Long id);
+
+    @EntityGraph(attributePaths = "items")
+    @Query("""
+            select distinct o from Order o
+            where o.workday.id = :workdayId and o.state = :state
+            order by o.createdAt asc
+            """)
+    List<Order> findWithItemsByWorkdayIdAndState(
+            @Param("workdayId") Long workdayId, @Param("state") OrderState state);
 }

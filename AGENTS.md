@@ -618,5 +618,12 @@ Precios asignados dentro de los rangos acordados: parva 2.000–5.000; desayunos
   valida el acceso del cajero contra `GET /api/workdays/login-access` antes de emitir
   token. Pruebas unitarias en verde y verificación e2e del bloqueo antes de las 06:00,
   login de admin, `401` sin token y listado vacío.
-- Pendiente: **Paso 3.3** — CRUD de sobrantes (`/api/leftovers`) y estadísticas por
-  jornada (`/api/stats/**`, solo `ADMIN`).
+- **Paso 3.3 (implementado, pendiente de revisión):** `orders-service` con CRUD/listado
+  de sobrantes (`/api/leftovers`) ligados a la jornada abierta y snapshot de producto
+  desde `catalog-service`, y estadísticas por jornada (`/api/stats/summary`,
+  `/api/stats/workdays`) solo para `ADMIN`: totales de pedidos `PAID`, unidades y
+  frecuencia por producto, más/menos vendido, promedio por pedido, ventas por hora y
+  comparación histórica por fechas. Pruebas unitarias en verde y verificación e2e de
+  lectura de estadísticas y reglas de sobrantes sobre jornada cerrada/sin jornada.
+- Pendiente: **Paso 4** — `api-gateway` y `frontend` (login, caja, panel admin,
+  estadísticas y sobrantes).
