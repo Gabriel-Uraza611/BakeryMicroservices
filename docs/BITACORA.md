@@ -62,7 +62,7 @@ El cliente nunca calcula los precios finales: el backend es la fuente de verdad.
 - Aclaración de que el despliegue con Docker se hará al final, cuando los servicios
   ya existan y estén probados.
 
-### M1 — `users-service` completo ✅
+### M1 — `users-service` completo
 
 **Checkpoint:** tag `v0.1.0-users-service` sobre el commit `4d5a239`.
 
@@ -140,25 +140,15 @@ operaciones.
 
 ---
 
-## Flujo del proyecto en orden de construcción
+## Flujo de construcción del hito M1
 
-El desarrollo sigue el orden de dependencias: primero la identidad, luego el
-catálogo que consultan los pedidos, después los pedidos, luego la puerta de entrada
-y la interfaz, y por último el despliegue y la documentación.
-
-```mermaid
-flowchart LR
-    A["Paso 0: Base y reglas"] --> B["Paso 1.1: Dominio y BD de users"]
-    B --> C["Paso 1.2: API de usuarios y roles"]
-    C --> D["Paso 1.3: Login, JWT y permisos"]
-    D --> E["M1: users-service completo"]
-    E --> F["Paso 2: catalog-service"]
-    F --> G["Paso 3: orders-service"]
-    G --> H["Paso 4: api-gateway"]
-    H --> I["Paso 5: frontend"]
-    I --> J["Paso 6: integración con Docker"]
-    J --> K["Paso 7: PDF y entregables"]
-```
+| Momento | Qué se hizo |
+|---|---|
+| 1.0 | Se creó la base de datos `users_db` en Neon con las tablas `roles` y `users`, los roles `ADMIN` y `CASHIER`, y los cinco usuarios iniciales con sus contraseñas cifradas. |
+| 1.1 | Se montó el dominio y la persistencia del servicio: proyecto Spring Boot, entidades, repositorios, DTOs y configuración de la conexión con validación del esquema. |
+| 1.2 | Se construyó la API REST de usuarios y roles: CRUD de usuarios, consulta de roles, validaciones, manejo de errores y almacenamiento de contraseñas con BCrypt. |
+| 1.3 | Se implementaron el inicio de sesión, el registro público, los tokens JWT y la autorización por rol para proteger las rutas administrativas. |
+| 1.4 | Se agregaron las pruebas unitarias, se verificó el flujo completo contra Neon y se publicó el checkpoint M1 con su tag. |
 
 ---
 
