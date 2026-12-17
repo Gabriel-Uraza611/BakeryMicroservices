@@ -1,0 +1,47 @@
+server:
+  port: ${GATEWAY_PORT:8080}
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      server:
+        webflux:
+          routes:
+            - id: users-service
+              uri: ${app.services.users-url}
+              predicates:
+                - Path=/api/auth/**,/api/users/**,/api/roles/**
+            - id: catalog-service
+              uri: ${app.services.catalog-url}
+              predicates:
+                - Path=/api/product-types/**,/api/products/**
+            - id: orders-service
+              uri: ${app.services.orders-url}
+              predicates:
+                - Path=/api/workdays/**,/api/orders/**,/api/leftovers/**,/api/stats/**
+          globalcors:
+            add-to-simple-url-handler-mapping: true
+            cors-configurations:
+              '[/**]':
+                allowedOrigins: ${FRONTEND_URL:http://localhost:5173}
+                allowedMethods:
+                  - GET
+                  - POST
+                  - PUT
+                  - PATCH
+                  - DELETE
+                  - OPTIONS
+                allowedHeaders:
+                  - Authorization
+                  - Content-Type
+                exposedHeaders:
+                  - Authorization
+                allowCredentials: true
+
+app:
+  services:
+    users-url: ${USERS_SERVICE_URL:http://localhost:8081}
+    catalog-url: ${CATALOG_SERVICE_URL:http://localhost:8082}
+    orders-url: ${ORDERS_SERVICE_URL:http://localhost:8083}

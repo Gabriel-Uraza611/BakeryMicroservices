@@ -625,5 +625,10 @@ Precios asignados dentro de los rangos acordados: parva 2.000–5.000; desayunos
   frecuencia por producto, más/menos vendido, promedio por pedido, ventas por hora y
   comparación histórica por fechas. Pruebas unitarias en verde y verificación e2e de
   lectura de estadísticas y reglas de sobrantes sobre jornada cerrada/sin jornada.
-- Pendiente: **Paso 4** — `api-gateway` y `frontend` (login, caja, panel admin,
-  estadísticas y sobrantes).
+- **Paso 4 (api-gateway implementado, pendiente de revisión):** proyecto Spring Boot
+  4.2.0 + Spring Cloud 2026.0.0 (Gateway Server WebFlux 5.1.0), puerto `8080`, rutas por
+  prefijo hacia `users-service`, `catalog-service` y `orders-service`, CORS para
+  `FRONTEND_URL` y pruebas de enrutamiento/preflight. El frontend solo debe conocer
+  `http://localhost:8080`; los servicios siguen validando JWT y roles.
+- Pendiente: **Paso 5** — `frontend` React + Vite (login, caja, panel admin,
+  estadísticas y sobrantes), construido de forma iterativa con revisión del usuario.
