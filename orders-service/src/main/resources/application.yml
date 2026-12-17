@@ -1,0 +1,32 @@
+spring:
+  application:
+    name: orders-service
+  datasource:
+    url: jdbc:postgresql://${ORDERS_DB_HOST}:${ORDERS_DB_PORT}/${ORDERS_DB_NAME}?sslmode=${ORDERS_DB_SSLMODE:require}
+    username: ${ORDERS_DB_USER}
+    password: ${ORDERS_DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+    show-sql: false
+
+server:
+  port: 8083
+
+app:
+  jwt:
+    secret: ${JWT_SECRET}
+  workday:
+    zone: ${TZ:America/Bogota}
+    start-time: ${WORKDAY_START:06:00}
+    close-time: ${WORKDAY_END:20:00}
+    confirmation-phrase: ${WORKDAY_CLOSE_PHRASE:CERRAR JORNADA}
+  order:
+    delivery-fee: ${DELIVERY_FEE:6000}
+  catalog:
+    base-url: ${CATALOG_SERVICE_URL:http://localhost:8082}

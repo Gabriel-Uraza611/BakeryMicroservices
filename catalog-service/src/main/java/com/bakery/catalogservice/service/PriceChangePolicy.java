@@ -11,16 +11,16 @@ import org.springframework.stereotype.Component;
 public class PriceChangePolicy {
 
     private final Clock clock;
-    private final LocalTime shiftStart;
-    private final LocalTime shiftEnd;
+    private final LocalTime workdayStart;
+    private final LocalTime workdayEnd;
 
     public PriceChangePolicy(
             Clock clock,
-            @Value("${app.shift.start:06:00}") String shiftStart,
-            @Value("${app.shift.end:20:00}") String shiftEnd) {
+            @Value("${app.workday.start:06:00}") String workdayStart,
+            @Value("${app.workday.end:20:00}") String workdayEnd) {
         this.clock = clock;
-        this.shiftStart = LocalTime.parse(shiftStart);
-        this.shiftEnd = LocalTime.parse(shiftEnd);
+        this.workdayStart = LocalTime.parse(workdayStart);
+        this.workdayEnd = LocalTime.parse(workdayEnd);
     }
 
     public void validatePriceChange(BigDecimal currentPrice, BigDecimal newPrice) {
@@ -29,10 +29,10 @@ public class PriceChangePolicy {
         }
 
         LocalTime now = LocalTime.now(clock);
-        if (!now.isBefore(shiftStart) && now.isBefore(shiftEnd)) {
+        if (!now.isBefore(workdayStart) && now.isBefore(workdayEnd)) {
             throw new PriceChangeNotAllowedException(
-                    "Product prices can only be changed outside shift hours ("
-                            + shiftStart + "-" + shiftEnd + ")");
+                    "Product prices can only be changed outside workday hours ("
+                            + workdayStart + "-" + workdayEnd + ")");
         }
     }
 }

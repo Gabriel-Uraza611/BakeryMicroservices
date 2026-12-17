@@ -10,7 +10,7 @@ import org.springframework.context.annotation.Configuration;
 public class TimeConfig {
 
     @Bean
-    public Clock clock(@Value("${app.shift.zone:America/Bogota}") String zone) {
+    public Clock clock(@Value("${app.workday.zone:America/Bogota}") String zone) {
         return Clock.system(ZoneId.of(zone));
     }
 }

@@ -22,7 +22,7 @@ class PriceChangePolicyTest {
     }
 
     @Test
-    void allowsPriceChangeBeforeShiftStarts() {
+    void allowsPriceChangeBeforeWorkdayStarts() {
         PriceChangePolicy policy = policyAt(5, 59);
 
         assertDoesNotThrow(() -> policy.validatePriceChange(
@@ -30,7 +30,7 @@ class PriceChangePolicyTest {
     }
 
     @Test
-    void rejectsPriceChangeAtShiftStart() {
+    void rejectsPriceChangeAtWorkdayStart() {
         PriceChangePolicy policy = policyAt(6, 0);
 
         assertThrows(PriceChangeNotAllowedException.class, () -> policy.validatePriceChange(
@@ -38,7 +38,7 @@ class PriceChangePolicyTest {
     }
 
     @Test
-    void rejectsPriceChangeDuringShift() {
+    void rejectsPriceChangeDuringWorkday() {
         PriceChangePolicy policy = policyAt(10, 30);
 
         assertThrows(PriceChangeNotAllowedException.class, () -> policy.validatePriceChange(
@@ -46,7 +46,7 @@ class PriceChangePolicyTest {
     }
 
     @Test
-    void allowsPriceChangeAtShiftEnd() {
+    void allowsPriceChangeAtWorkdayEnd() {
         PriceChangePolicy policy = policyAt(20, 0);
 
         assertDoesNotThrow(() -> policy.validatePriceChange(
@@ -54,7 +54,7 @@ class PriceChangePolicyTest {
     }
 
     @Test
-    void allowsUpdatesWithoutPriceChangeDuringShift() {
+    void allowsUpdatesWithoutPriceChangeDuringWorkday() {
         PriceChangePolicy policy = policyAt(12, 0);
 
         assertDoesNotThrow(() -> policy.validatePriceChange(

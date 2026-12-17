@@ -17,8 +17,11 @@ negocio a lo largo del tiempo.
 - **CAJERO (`CASHIER` en código):** registra y administra los pedidos durante la jornada.
   Trabaja solo en la jornada actual; no puede elegir otros días desde la interfaz de caja.
   No ve estadísticas ni cambia precios.
-- **ADMIN (`ADMIN`):** consulta estadísticas y navega entre días. Es el único que puede
-  cambiar precios de productos y gestionar productos/tipos de producto.
+- **ADMIN (`ADMIN`):** administra usuarios, productos/tipos y precios; consulta
+  estadísticas y navega entre días. También puede operar la caja, los pedidos, los
+  sobrantes y el cierre de jornada cuando lo necesite, usando las mismas reglas que el
+  cajero. El panel de administración tendrá secciones de pedidos, inventario,
+  estadísticas y usuarios.
 
 ### 1.3 Gestión de pedidos
 1. El cajero crea un pedido desde la interfaz de caja.
@@ -69,19 +72,58 @@ ofrecerse, se elimina del catálogo; los pedidos históricos no se afectan porqu
 guardan su propio snapshot de nombre y precio.
 
 
-### 1.5 Jornada (`shift`)
+### 1.5 Jornada (`WORKDAY` en código)
+- **Acceso del cajero:** solo puede iniciar sesión desde las 06:00. Antes de esa hora
+  el login se rechaza con `403` y el mensaje **"Tendrás acceso a las 6:00am"**, sin
+  emitir token. El frontend muestra ese mensaje en el mismo lugar donde muestra el error
+  de contraseña incorrecta.
+- **Inicio automático para cajero:** al iniciar sesión después de las 06:00, si la
+  jornada de hoy no existe, el frontend llama automáticamente a
+  `POST /api/workdays/current/start` y la crea abierta. Si ya está abierta, entra a la
+  misma jornada. No se muestra un botón de inicio al cajero.
+- **Cierre y salida automática:** al cerrar la jornada, el cajero se desloguea
+  automáticamente y no puede volver a iniciar sesión ese día; el login se rechaza con
+  `403` y el mensaje **"Espera hasta la siguiente jornada"**. Al día siguiente, antes de
+  las 06:00, el mensaje cambia a **"Tendrás acceso a las 6:00am"**; desde las 06:00 el
+  login se permite y el frontend inicia la nueva jornada.
+- **Acceso del admin:** puede iniciar sesión a cualquier hora, pero el módulo de caja
+  del panel lateral permanece bloqueado hasta las 06:00. Al hacer clic desde las 06:00,
+  si la jornada de hoy no existe, aparece la ventana emergente **"Iniciar jornada"**;
+  si ya está abierta, entra directamente; si está cerrada, no puede entrar.
+- **Expulsión del módulo de caja:** cuando la jornada se cierra (por cajero o admin),
+  cualquier usuario que esté dentro del módulo de caja es sacado automáticamente; el
+  cajero se desloguea y el admin vuelve a su panel con un aviso.
+- **Implementación:** estas reglas se calculan y aplican en `orders-service` con el
+  reloj del sistema y se reflejan en el frontend mediante polling. `orders-service`
+  expone `GET /api/workdays/login-access` (público, de solo lectura) con el estado de
+  acceso del día. Después de validar usuario y contraseña, `users-service` consulta ese
+  endpoint solo cuando el rol es `CASHIER`; si la respuesta es denegada, responde `403`
+  con el mensaje correspondiente y no emite token. Si `orders-service` no está
+  disponible, el login de cajero falla con error y no se permite el acceso. El login de
+  `ADMIN` no consulta ese endpoint. Las operaciones de caja siguen validando en
+  `orders-service` que exista una jornada abierta.
+- La jornada se crea para la fecha actual, no para una fecha enviada por el usuario.
+  Solo puede existir una por día; una jornada cerrada no se reabre el mismo día.
 - Botón **"Cerrar jornada"** en la interfaz.
 - Al pulsarlo se abre un modal de confirmación que pide escribir exactamente
   **`CERRAR JORNADA`** para confirmar. Esa frase es la clave/código de confirmación.
-- El cierre solo se habilita después de la hora estipulada de cierre (20:00 por defecto).
-- Al cerrar la jornada no se admiten pedidos nuevos en ella; la siguiente jornada se
-  abre/crea para el día correspondiente.
+- El cierre solo se habilita después de la hora estipulada de cierre (20:00 por defecto)
+  y exige que **no quede ningún pedido `OPEN`**: todos deben estar `PAID` o `CANCELLED`.
+  Si hay pedidos abiertos, el cierre se rechaza y la interfaz muestra la advertencia.
+- Al cerrar la jornada no se admiten pedidos nuevos en ella ni cambios de estado de
+  pedidos. Las operaciones sobre el estado de un pedido (`PAID`, `CANCELLED`) solo se
+  permiten dentro de la jornada abierta correspondiente; ni siquiera el `ADMIN` puede
+  modificar el pasado de una jornada cerrada.
 - Horario de jornada configurable: `06:00`–`20:00`.
 - Zona horaria: `America/Bogota`. La fecha/hora actual se toma del reloj del sistema
   (`LocalDateTime.now()` / `LocalTime.now()`), con `TZ=America/Bogota` en los contenedores.
 
 ### 1.6 Interfaz de caja
-- La caja muestra los pedidos de la jornada como tarjetas/notas en vista general.
+- La caja muestra los pedidos de la jornada como tarjetas/notas en vista general,
+  organizadas en una cuadrícula que crece y permite desplazamiento vertical.
+- El cajero entra directo a la caja: la jornada se inicia automáticamente al iniciar
+  sesión después de las 06:00. El admin ve el módulo de caja bloqueado hasta las 06:00
+  y, si no hay jornada, al entrar se le ofrece la ventana **"Iniciar jornada"**.
 - Cada tarjeta muestra información resumida, incluido el total del pedido.
 - Al abrir una tarjeta se consultan sus detalles.
 - Botón «+ Pedido» para iniciar un pedido nuevo.
@@ -90,16 +132,23 @@ guardan su propio snapshot de nombre y precio.
 - La fecha y la hora se asignan automáticamente.
 - El cajero trabaja en la jornada actual y no elige otros días.
 - Al crear pedido: filtro por tipo de producto, búsqueda y ajuste de cantidades.
+- La vista de pedidos se actualiza periódicamente por polling mientras está abierta, para
+  que la caja y el panel de administración vean el mismo estado sin WebSockets.
+- El panel de administración incluye las secciones de pedidos (jornada actual),
+  inventario (productos y precios), estadísticas y administración de usuarios.
 
 ### 1.7 Estadísticas (solo `ADMIN`)
 - Cantidad total de productos vendidos.
 - Unidades vendidas por producto.
 - Productos más y menos vendidos.
-- Pedidos frecuentes o repetidos.
-- Comparaciones de ventas entre días.
+- Frecuencia de productos repetidos entre pedidos: para cada producto, en cuántos
+  pedidos `PAID` distintos aparece y cuántas unidades suma. Se agrupa por producto, no
+  por tipo.
+- Comparaciones de ventas entre días y consulta histórica por fecha de jornada.
 - Cantidad de pedidos por franjas horarias (horas de mayor actividad).
 - Las estadísticas solo cuentan pedidos `PAID`; los `CANCELLED` se descuentan solos.
-- El cajero no tiene acceso a esta sección.
+- El cajero no tiene acceso a esta sección; el admin la consulta desde su panel y puede
+  navegar por el calendario de jornadas guardadas.
 
 ### 1.8 Sobrantes
 - El cajero (o el encargado al final del día) registra los **sobrantes manualmente** al
@@ -119,7 +168,7 @@ guardan su propio snapshot de nombre y precio.
 |---|---|---|---|
 | `users-service` | Autenticación JWT y roles `ADMIN`/`CASHIER` | `users_db` | `roles`, `users` |
 | `catalog-service` | Tipos de producto, productos y precios | `catalog_db` | `product_types`, `products` |
-| `orders-service` | Jornada, pedidos, ítems, mesas, cancelaciones, sobrantes y estadísticas | `orders_db` | `shifts`, `orders`, `order_items`, `leftovers` |
+| `orders-service` | Jornada, pedidos, ítems, mesas, cancelaciones, sobrantes y estadísticas | `orders_db` | `workdays`, `orders`, `order_items`, `leftovers` |
 | `api-gateway` | Punto de entrada único (no cuenta como microservicio de negocio) | — | — |
 | `frontend` | React + Vite: login, caja, productos, estadísticas, sobrantes | — | — |
 
@@ -137,8 +186,11 @@ guardan su propio snapshot de nombre y precio.
 - `orders-service` guarda `product_id` y `cashier_id` como identificadores externos (sin
   FK) y copia en `order_items` un snapshot de `product_name`, `type_name` y `unit_price`
   para conservar historial y calcular estadísticas sin depender de `catalog-service`.
-- Única comunicación HTTP entre servicios: `orders-service` → `catalog-service` al crear un
-  pedido/ítem, para validar que el producto exista y obtener su precio vigente.
+- Comunicación HTTP entre servicios:
+  - `orders-service` → `catalog-service` al crear un pedido/ítem, para validar que el
+    producto exista y obtener su precio vigente.
+  - `users-service` → `orders-service` (`GET /api/workdays/login-access`) al iniciar
+    sesión un `CASHIER`, para decidir si el login se permite según la jornada.
   El frontend nunca fija el precio final; el total se calcula en backend.
 - **Cálculo de totales en un solo lugar:** en `orders-service`, una única función/servicio
   calcula `subtotal = quantity * unit_price` por ítem y
@@ -153,8 +205,10 @@ guardan su propio snapshot de nombre y precio.
 ### 2.3 Comunicación y seguridad
 - `users-service` emite JWT firmado en el login con el rol como claim.
 - Los servicios protegidos validan firma/expiración y autorizan por rol:
-  - `ADMIN`: estadísticas, CRUD de productos/tipos y cambio de precio.
-  - `CASHIER`: caja/pedidos, sobrantes y cierre de jornada.
+  - `ADMIN`: estadísticas, gestión de usuarios, CRUD de productos/tipos, cambio de
+    precio y también operación de caja/pedidos/sobrantes/cierre de jornada.
+  - `CASHIER`: caja/pedidos, sobrantes y cierre de jornada; sin acceso a estadísticas
+    ni a la administración de usuarios.
 - Contraseñas con BCrypt (`PasswordEncoder`); nunca se devuelve el hash en respuestas.
 - El seed inserta hashes BCrypt (no texto plano).
 - `api-gateway` enruta por prefijo hacia cada servicio; el frontend solo conoce el gateway.
@@ -173,7 +227,7 @@ guardan su propio snapshot de nombre y precio.
 - Rutas del gateway:
   - `/api/auth/**`, `/api/users/**`, `/api/roles/**` → `users-service`
   - `/api/product-types/**`, `/api/products/**` → `catalog-service`
-  - `/api/shifts/**`, `/api/orders/**`, `/api/leftovers/**`, `/api/stats/**` → `orders-service`
+  - `/api/workdays/**`, `/api/orders/**`, `/api/leftovers/**`, `/api/stats/**` → `orders-service`
 
 ### 2.5 Modelo de datos (borrador que se concreta en cada servicio)
 
@@ -220,7 +274,7 @@ erDiagram
 
 ```mermaid
 erDiagram
-    SHIFTS {
+    WORKDAYS {
         bigint id PK
         date date "unique per day"
         timestamp opened_at
@@ -230,7 +284,7 @@ erDiagram
     }
     ORDERS {
         bigint id PK
-        bigint shift_id FK
+        bigint workday_id FK
         bigint cashier_id "external users-service id (no FK)"
         varchar order_type "DINE_IN | TAKEAWAY | DELIVERY"
         int table_number "nullable; required when DINE_IN"
@@ -254,19 +308,19 @@ erDiagram
     }
     LEFTOVERS {
         bigint id PK
-        bigint shift_id FK
+        bigint workday_id FK
         bigint product_id "external catalog-service id (no FK)"
         varchar product_name "snapshot"
         int quantity
         varchar note "nullable"
     }
-    SHIFTS ||--o{ ORDERS : "contains"
+    WORKDAYS ||--o{ ORDERS : "contains"
     ORDERS ||--|{ ORDER_ITEMS : "has"
-    SHIFTS ||--o{ LEFTOVERS : "records"
+    WORKDAYS ||--o{ LEFTOVERS : "records"
 ```
 
 Notas sobre campos y reglas:
-- `orders.cashier_id` y `shifts.closed_by` son el `id` del usuario autenticado en
+- `orders.cashier_id` y `workdays.closed_by` son el `id` del usuario autenticado en
   `users-service` (viene en el JWT), guardado como id externo sin FK por pertenecer a otra
   base de datos. Sirven para trazabilidad (quién registró el pedido y quién cerró la
   jornada).
@@ -298,12 +352,12 @@ Notas sobre campos y reglas:
     (regla de mesa).
 - `order_items`:
   - `CHECK` `quantity > 0`, `unit_price >= 0`, `subtotal > 0`.
-- `shifts`:
+- `workdays`:
   - `date` único; como máximo una jornada en estado `OPEN`.
   - `CHECK` de estado: `OPEN` ⇒ `closed_at IS NULL AND closed_by IS NULL`;
     `CLOSED` ⇒ `closed_at IS NOT NULL AND closed_by IS NOT NULL`.
 - `leftovers`:
-  - `UNIQUE (shift_id, product_id)` (no registrar dos veces el mismo producto en una
+  - `UNIQUE (workday_id, product_id)` (no registrar dos veces el mismo producto en una
     jornada).
   - `CHECK` `quantity > 0`.
 - `products`: `CHECK` `price > 0`; `product_types.name` único; `products.name` único
@@ -316,11 +370,13 @@ Notas sobre campos y reglas:
 - **catalog:** CRUD `/api/product-types`, CRUD `/api/products`
   (`GET /api/products?typeId=&search=`).
 - **orders:** `GET/POST /api/orders`, `GET /api/orders/{id}`,
-  `POST /api/orders/{id}/items`, `PATCH /api/orders/{id}/pay`,
+  `POST /api/orders/{id}/items`, `PUT/PATCH/DELETE
+  /api/orders/{orderId}/items/{itemId}`, `PATCH /api/orders/{id}/pay`,
   `PATCH /api/orders/{id}/cancel`,
-  `GET /api/orders?shiftId=&state=&sort=total,desc`,
-  `GET /api/shifts/current`, `POST /api/shifts/current/close`, CRUD/listado
-  `/api/leftovers`, endpoints `/api/stats/**` (solo `ADMIN`).
+  `GET /api/orders?workdayId=&state=&sort=total,desc`,
+  `GET /api/workdays/current`, `GET /api/workdays/access`,
+  `POST /api/workdays/current/start`, `POST /api/workdays/current/close`,
+  CRUD/listado `/api/leftovers`, endpoints `/api/stats/**` (solo `ADMIN`).
 
 ---
 
@@ -476,6 +532,12 @@ Precios asignados dentro de los rangos acordados: parva 2.000–5.000; desayunos
   (ignorado por git) y placeholders en `.env.example`.
 - React + Vite para el frontend.
 - Fecha/hora del sistema con `TZ=America/Bogota`; inyectar `Clock` para pruebas.
+- Actualización compartida de la caja/panel admin por polling periódico en el frontend;
+  sin WebSockets en el MVP. El backend sigue siendo la fuente de verdad.
+- El horario y estado de la jornada se calculan en `orders-service`. Para el login de
+  `CASHIER`, `users-service` consulta `GET /api/workdays/login-access` después de
+  validar credenciales; el login de `ADMIN` no depende de `orders-service`. El frontend
+  usa `GET /api/workdays/access` para bloquear el módulo de caja y refrescar el estado.
 - DTOs separados de entidades; nunca exponer entidades JPA.
 - Seed con `init.sql` por base (o `data.sql`/`CommandLineRunner`) con contraseñas
   hasheadas en BCrypt.
@@ -537,7 +599,7 @@ Precios asignados dentro de los rangos acordados: parva 2.000–5.000; desayunos
   `GET /api/products/**` requieren usuario autenticado (`ADMIN` o `CASHIER`); crear,
   actualizar y eliminar requieren `ADMIN`; respuestas JSON 401/403. `PriceChangePolicy`
   usa `Clock` en la zona configurable (`TZ`, por defecto `America/Bogota`) y ventana
-  `JORNADA_START`/`JORNADA_END` (06:00–20:00 por defecto): cambiar el precio de un
+  `WORKDAY_START`/`WORKDAY_END` (06:00–20:00 por defecto): cambiar el precio de un
   producto existente dentro de la jornada responde 409 sin modificar datos; crear un
   producto con precio inicial y actualizar sin cambiar el precio están permitidos en
   cualquier horario. Pruebas unitarias y verificación e2e con tokens reales, ambos roles
@@ -545,3 +607,10 @@ Precios asignados dentro de los rangos acordados: parva 2.000–5.000; desayunos
 - **Cierre del hito M2 (completado):** `docs/BITACORA.md` documenta la funcionalidad y
   el flujo del hito; checkpoint publicado con tag `v0.2.0-catalog-service` sobre el
   commit `160c539`.
+- **Paso 3.1 (completado):** `orders-service` dominio y persistencia: proyecto Spring
+  Boot 4.2.0 + Java 25 + Maven Wrapper, entidades `Workday`, `Order`, `OrderItem` y
+  `Leftover`, enums de estado/tipo, repositorios, `application.yml` y
+  `database/orders-db/init.sql` con restricciones e índices. Esquema ejecutado en Neon
+  y validado al arrancar con `ddl-auto=validate`.
+- Pendiente: **Paso 3.2** — seguridad JWT, apertura/cierre de jornada, CRUD de pedidos e
+  ítems, pago y cancelación.

@@ -162,7 +162,7 @@ class ProductServiceImplTest {
     }
 
     @Test
-    void updateRejectsPriceChangeDuringShift() {
+    void updateRejectsPriceChangeDuringWorkday() {
         ProductType type = new ProductType("pan");
         type.setId(6L);
         Product product = new Product("baguette", new BigDecimal("5000.00"), type);
@@ -170,7 +170,7 @@ class ProductServiceImplTest {
         when(productRepository.findById(1L)).thenReturn(Optional.of(product));
         when(productRepository.existsByNameAndIdNot("baguette", 1L)).thenReturn(false);
         when(productTypeRepository.findById(6L)).thenReturn(Optional.of(type));
-        doThrow(new PriceChangeNotAllowedException("Product prices can only be changed outside shift hours"))
+        doThrow(new PriceChangeNotAllowedException("Product prices can only be changed outside workday hours"))
                 .when(priceChangePolicy)
                 .validatePriceChange(new BigDecimal("5000.00"), new BigDecimal("5200.00"));
 
