@@ -630,5 +630,12 @@ Precios asignados dentro de los rangos acordados: parva 2.000–5.000; desayunos
   prefijo hacia `users-service`, `catalog-service` y `orders-service`, CORS para
   `FRONTEND_URL` y pruebas de enrutamiento/preflight. El frontend solo debe conocer
   `http://localhost:8080`; los servicios siguen validando JWT y roles.
-- Pendiente: **Paso 5** — `frontend` React + Vite (login, caja, panel admin,
-  estadísticas y sobrantes), construido de forma iterativa con revisión del usuario.
+- **Paso 5.1 (login frontend implementado, pendiente de revisión):** scaffold React 19 +
+  Vite 8 + TypeScript 7 + Tailwind CSS 4 en `frontend/`, componentes base al estilo
+  shadcn/ui, Motion, Lucide, React Hook Form + Zod, Zustand con sesión persistida,
+  Sonner y TanStack Query. Login contra `VITE_API_URL` (gateway), mensajes de error
+  (`401`, `403` de jornada y fallo de red), auto-inicio de jornada para `CASHIER`,
+  redirección por rol a `/caja` o `/admin` y rutas protegidas. Pendiente construir caja,
+  panel admin, estadísticas y sobrantes.
+- Pendiente: **Paso 5.2+** — `frontend` de caja, panel admin, estadísticas y sobrantes,
+  construido de forma iterativa con revisión del usuario.
