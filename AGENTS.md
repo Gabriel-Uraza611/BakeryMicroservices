@@ -452,7 +452,7 @@ Precios asignados dentro de los rangos acordados: parva 2.000–5.000; desayunos
     Antes de generar proyectos, verificar compatibilidad real entre Java 25, la versión
     estable de Spring Boot y Spring Cloud Gateway. No mezclar versiones al azar.
 11. **Arquitectura de paquetes** por servicio: `config`, `controller`, `dto/request`,
-    `dto/response`, `entity`, `exception`, `mapper`, `repository`, `service`,
+    `dto/response`, `entity`, `exception`, `mapper`, `repository`, `security`, `service`,
     `service/impl` (y `client` en `orders-service`). Reglas de negocio fuera de los
     controladores.
 12. **Errores HTTP coherentes:** 200/201/204/400/404/409. Manejador global con
@@ -511,5 +511,12 @@ Precios asignados dentro de los rangos acordados: parva 2.000–5.000; desayunos
 - **Paso 1.2 (completado):** API REST de `users-service` (`/api/users`, `/api/roles`),
   validación, `GlobalExceptionHandler`, mappers, servicios CRUD con BCrypt y
   `SecurityConfig` temporal permisivo.
-- Pendiente: **Paso 1.3** — `/api/auth` (login/registro), JWT, autorización por rol y
-  pruebas automáticas.
+- **Paso 1.3 (completado):** `users-service` autenticación JWT: `POST /api/auth/login`
+  y `POST /api/auth/register` (registro público crea `CASHIER`), `JwtService` HS256 con
+  `JWT_SECRET`/`JWT_EXPIRATION_MINUTES` (claims `sub`, `uid`, `role`), filtro Bearer que
+  valida firma/expiración y consulta usuario activo en BD, `SecurityConfig` stateless
+  (`/api/auth/login` y `/api/auth/register` públicos; `/api/users/**` y `/api/roles/**`
+  solo `ADMIN`), respuestas JSON 401/403, y pruebas unitarias (`JwtServiceTest`,
+  `AuthServiceImplTest`, `UserServiceImplTest`). `PUT /api/users/{id}` no modifica la
+  contraseña; solo nombre, username, estado y rol.
+- Pendiente: **Paso 2** — `catalog-service`.
