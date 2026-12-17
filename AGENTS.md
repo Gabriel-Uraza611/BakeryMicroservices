@@ -612,5 +612,11 @@ Precios asignados dentro de los rangos acordados: parva 2.000–5.000; desayunos
   `Leftover`, enums de estado/tipo, repositorios, `application.yml` y
   `database/orders-db/init.sql` con restricciones e índices. Esquema ejecutado en Neon
   y validado al arrancar con `ddl-auto=validate`.
-- Pendiente: **Paso 3.2** — seguridad JWT, apertura/cierre de jornada, CRUD de pedidos e
-  ítems, pago y cancelación.
+- **Paso 3.2 (implementado, pendiente de revisión):** `orders-service` con seguridad JWT,
+  endpoints públicos/autenticados de jornada (`login-access`, `access`, `current`,
+  `start`, `close`), CRUD de pedidos e ítems, pago y cancelación; `users-service`
+  valida el acceso del cajero contra `GET /api/workdays/login-access` antes de emitir
+  token. Pruebas unitarias en verde y verificación e2e del bloqueo antes de las 06:00,
+  login de admin, `401` sin token y listado vacío.
+- Pendiente: **Paso 3.3** — CRUD de sobrantes (`/api/leftovers`) y estadísticas por
+  jornada (`/api/stats/**`, solo `ADMIN`).

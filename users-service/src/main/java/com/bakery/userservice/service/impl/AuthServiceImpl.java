@@ -1,5 +1,7 @@
 package com.bakery.userservice.service.impl;
 
+import com.bakery.userservice.client.WorkdayAccessClient;
+import com.bakery.userservice.client.WorkdayLoginAccessResponse;
 import com.bakery.userservice.dto.request.CreateUserRequest;
 import com.bakery.userservice.dto.request.LoginRequest;
 import com.bakery.userservice.dto.request.RegisterRequest;
@@ -7,6 +9,7 @@ import com.bakery.userservice.dto.response.LoginResponse;
 import com.bakery.userservice.dto.response.UserResponse;
 import com.bakery.userservice.entity.User;
 import com.bakery.userservice.exception.InvalidCredentialsException;
+import com.bakery.userservice.exception.WorkdayAccessDeniedException;
 import com.bakery.userservice.mapper.UserMapper;
 import com.bakery.userservice.repository.UserRepository;
 import com.bakery.userservice.security.JwtService;
@@ -24,16 +27,19 @@ public class AuthServiceImpl implements AuthService {
     private final UserService userService;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final WorkdayAccessClient workdayAccessClient;
 
     public AuthServiceImpl(
             UserRepository userRepository,
             UserService userService,
             PasswordEncoder passwordEncoder,
-            JwtService jwtService) {
+            JwtService jwtService,
+            WorkdayAccessClient workdayAccessClient) {
         this.userRepository = userRepository;
         this.userService = userService;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
+        this.workdayAccessClient = workdayAccessClient;
     }
 
     @Override
@@ -54,6 +60,16 @@ public class AuthServiceImpl implements AuthService {
 
         if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
             throw new InvalidCredentialsException();
+        }
+
+        if ("CASHIER".equals(user.getRole().getName())) {
+            WorkdayLoginAccessResponse access = workdayAccessClient.checkCashierAccess();
+            if (!access.allowed()) {
+                String message = access.message() == null || access.message().isBlank()
+                        ? "Workday access denied"
+                        : access.message();
+                throw new WorkdayAccessDeniedException(message);
+            }
         }
 
         String token = jwtService.generateToken(user);
