@@ -1,4 +1,5 @@
 import type { ApiErrorPayload, LoginRequest, LoginResponse } from '@/types/auth';
+import type { CreateProductRequest, Product, ProductType, CreateProductTypeRequest, UpdateProductRequest, UpdateProductTypeRequest } from '@/types/catalog';
 
 export const API_URL = (import.meta.env.VITE_API_URL ?? 'http://localhost:8080').replace(
   /\/$/,
@@ -100,6 +101,53 @@ export function login(credentials: LoginRequest) {
 export function startCurrentWorkday(token: string) {
   return apiRequest<unknown>('/api/workdays/current/start', {
     method: 'POST',
+    token,
+  });
+}
+
+export function getProducts(token: string) {
+  return apiRequest<Product[]>('/api/products', { token });
+}
+
+export function getProductTypes(token: string) {
+  return apiRequest<ProductType[]>('/api/product-types', { token });
+}
+
+export function createProductType(token: string, productType: CreateProductTypeRequest) {
+  return apiRequest<ProductType>('/api/product-types', {
+    method: 'POST',
+    body: productType,
+    token,
+  });
+}
+
+export function updateProductType(token: string, typeId: number, productType: UpdateProductTypeRequest) {
+  return apiRequest<ProductType>(`/api/product-types/${typeId}`, {
+    method: 'PUT',
+    body: productType,
+    token,
+  });
+}
+
+export function createProduct(token: string, product: CreateProductRequest) {
+  return apiRequest<Product>('/api/products', {
+    method: 'POST',
+    body: product,
+    token,
+  });
+}
+
+export function updateProduct(token: string, productId: number, product: UpdateProductRequest) {
+  return apiRequest<Product>(`/api/products/${productId}`, {
+    method: 'PUT',
+    body: product,
+    token,
+  });
+}
+
+export function deleteProduct(token: string, productId: number) {
+  return apiRequest<void>(`/api/products/${productId}`, {
+    method: 'DELETE',
     token,
   });
 }

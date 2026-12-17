@@ -7,6 +7,7 @@ import { AdminPage } from '@/pages/AdminPage';
 import { AdminSectionPage } from '@/pages/AdminSectionPage';
 import { CashierPage } from '@/pages/CashierPage';
 import { LoginPage } from '@/pages/LoginPage';
+import { InventoryPage } from '@/pages/InventoryPage';
 import { useAuthStore } from '@/store/auth-store';
 
 const queryClient = new QueryClient({
@@ -69,7 +70,7 @@ export default function App() {
           >
             <Route index element={<Navigate to="inventario" replace />} />
             <Route path="caja" element={<AdminSectionPage />} />
-            <Route path="inventario" element={<AdminSectionPage />} />
+            <Route path="inventario" element={<InventoryPage />} />
             <Route path="estadisticas" element={<AdminSectionPage />} />
             <Route path="usuarios" element={<AdminSectionPage />} />
           </Route>
