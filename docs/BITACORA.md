@@ -138,6 +138,81 @@ operaciones.
 - El `Dockerfile` y la orquestación con `docker-compose`.
 - El documento PDF final y las capturas de entrega.
 
+### M2 — `catalog-service` completo
+
+**Checkpoint:** tag `v0.2.0-catalog-service` sobre el commit `160c539`.
+
+Es el servicio que administra el catálogo de la panadería: los tipos de producto, los
+productos disponibles y sus precios actuales. `orders-service` lo consultará para
+validar productos y obtener el precio vigente al registrar un pedido.
+
+#### Funcionalidades entregadas
+
+- **Base de datos propia (`catalog_db`):**
+  - Tablas `product_types` y `products`, con relación de un tipo a muchos productos.
+  - Nombre de tipo único y nombre de producto único a nivel global.
+  - Precio del producto obligatorio y mayor que cero.
+  - Sin columna de estado activo/inactivo: los productos existen mientras estén en el
+    catálogo; los pedidos históricos conservarán su propio snapshot de nombre y precio.
+  - Datos iniciales: 6 tipos de producto y 34 productos con precios en COP.
+
+- **Gestión de tipos de producto (solo ADMIN):**
+  - Listar y consultar tipos de producto.
+  - Crear, actualizar y eliminar tipos.
+  - Validaciones de nombre obligatorio, nombre duplicado y tipo inexistente.
+  - No se permite eliminar un tipo que todavía tiene productos asociados.
+
+- **Gestión de productos (solo ADMIN para escritura):**
+  - Listar productos con filtros opcionales por `typeId` y búsqueda por nombre
+    (`search`).
+  - Consultar un producto por id.
+  - Crear, actualizar y eliminar productos.
+  - Validaciones de nombre único, tipo existente, precio positivo y producto
+    inexistente.
+  - Las respuestas incluyen el tipo del producto (`typeId`, `typeName`) sin exponer
+    entidades JPA.
+
+- **Seguridad JWT y autorización por rol:**
+  - `catalog-service` valida los tokens emitidos por `users-service` usando una firma
+    HS256 con el mismo `JWT_SECRET`; no consulta la base de usuarios.
+  - `GET /api/product-types/**` y `GET /api/products/**` requieren un usuario
+    autenticado, sea `ADMIN` o `CASHIER`.
+  - Crear, actualizar y eliminar productos o tipos requiere rol `ADMIN`.
+  - Peticiones sin token, con token inválido o expirado reciben `401`; peticiones sin
+    permisos suficientes reciben `403`; ambas con respuesta JSON clara.
+  - Configuración stateless: cada petición se autentica con su token.
+
+- **Regla horaria de cambio de precios:**
+  - El precio de un producto existente solo puede cambiarse fuera de la jornada
+    laboral (`06:00–20:00` por defecto, zona `America/Bogota`), incluso por el `ADMIN`.
+  - Un cambio de precio dentro de la jornada responde `409` y no modifica el producto.
+  - Crear un producto con su precio inicial está permitido en cualquier horario.
+  - Actualizar nombre o tipo sin cambiar el precio está permitido en cualquier horario.
+  - El reloj y la ventana horaria son configurables (`JORNADA_START`,
+    `JORNADA_END`, `TZ`) y se inyectan para permitir pruebas deterministas.
+
+- **Manejo ordenado de errores:**
+  - `400` para datos inválidos o solicitudes mal formadas.
+  - `404` cuando un producto o tipo no existe.
+  - `409` para conflictos de nombre, eliminación de tipo con productos o cambio de
+    precio dentro de la jornada.
+  - `401` y `403` para problemas de autenticación y autorización.
+
+- **Calidad y verificación:**
+  - Pruebas unitarias de servicios de productos y tipos, regla horaria y filtro JWT.
+  - Verificación de extremo a extremo contra Neon y con tokens reales de
+    `users-service`: lectura con ambos roles, escritura denegada a `CASHIER`, CRUD
+    completo con `ADMIN`, filtros, errores `400/401/403/404/409` y cambio de precio
+    bloqueado con jornada forzada.
+  - Compilación y empaquetado del servicio sin errores.
+
+#### Lo que todavía no incluye
+
+- `orders-service`.
+- El API Gateway y el frontend.
+- El `Dockerfile` y la orquestación con `docker-compose`.
+- El documento PDF final y las capturas de entrega.
+
 ---
 
 ## Flujo de construcción del hito M1
@@ -152,13 +227,25 @@ operaciones.
 
 ---
 
+## Flujo de construcción del hito M2
+
+| Momento | Qué se hizo |
+|---|---|
+| 2.0 | Se creó la base `catalog_db` en Neon con las tablas `product_types` y `products`, y se cargaron los 6 tipos y 34 productos iniciales. |
+| 2.1 | Se montó el dominio y la persistencia: proyecto Spring Boot, entidades, repositorios, DTOs y configuración de la conexión con validación del esquema. |
+| 2.2 | Se construyó la API REST de tipos de producto y productos, con filtros, validaciones, manejo de errores y pruebas de servicios. Se eliminó por completo el estado activo/inactivo de productos, incluida su columna en Neon. |
+| 2.3 | Se agregó la seguridad JWT con autorización por rol, y la regla que impide cambiar precios dentro de la jornada laboral. |
+| 2.4 | Se agregaron las pruebas unitarias, se verificó el flujo completo contra Neon con ambos roles y tokens reales, y se publicó el checkpoint M2 con su tag. |
+
+---
+
 ## Checkpoints
 
 | Hito | Tag | Commit | Estado |
 |---|---|---|---|
 | M0 — Base del proyecto | — | `0aed4c3` | Completado |
 | M1 — `users-service` completo | `v0.1.0-users-service` | `4d5a239` | Completado |
-| M2 — `catalog-service` completo | — | — | Pendiente |
+| M2 — `catalog-service` completo | `v0.2.0-catalog-service` | `160c539` | Completado |
 
 Los tags permiten volver a mirar o comparar el estado exacto del proyecto en cada
 hito sin depender de la memoria de la rama `main`.

@@ -542,5 +542,6 @@ Precios asignados dentro de los rangos acordados: parva 2.000–5.000; desayunos
   producto con precio inicial y actualizar sin cambiar el precio están permitidos en
   cualquier horario. Pruebas unitarias y verificación e2e con tokens reales, ambos roles
   y ventana horaria forzada.
-- Pendiente: **cierre del hito M2** — actualizar `docs/BITACORA.md`, commit y tag
-  `v0.2.0-catalog-service` (requiere autorización explícita de commit/push).
+- **Cierre del hito M2 (completado):** `docs/BITACORA.md` documenta la funcionalidad y
+  el flujo del hito; checkpoint publicado con tag `v0.2.0-catalog-service` sobre el
+  commit `160c539`.
