@@ -1,6 +1,7 @@
 import type { ApiErrorPayload, LoginRequest, LoginResponse } from '@/types/auth';
 import type { CreateProductRequest, Product, ProductType, CreateProductTypeRequest, UpdateProductRequest, UpdateProductTypeRequest } from '@/types/catalog';
 import type { AddOrderItemRequest, CreateOrderRequest, Order, OrderSummary, UpdateOrderItemRequest, Workday, WorkdayAccess } from '@/types/orders';
+import type { CreateUserRequest, ManagedUser, UpdateUserPasswordRequest, UpdateUserRequest, UserRole } from '@/types/users';
 
 export const API_URL = (import.meta.env.VITE_API_URL ?? 'http://localhost:8080').replace(
   /\/$/,
@@ -200,4 +201,28 @@ export function closeCurrentWorkday(token: string, confirmation: string) {
     body: { confirmation },
     token,
   });
+}
+
+export function getUsers(token: string) {
+  return apiRequest<ManagedUser[]>('/api/users', { token });
+}
+
+export function getUserRoles(token: string) {
+  return apiRequest<UserRole[]>('/api/roles', { token });
+}
+
+export function createUser(token: string, user: CreateUserRequest) {
+  return apiRequest<ManagedUser>('/api/users', { method: 'POST', body: user, token });
+}
+
+export function updateUser(token: string, userId: number, user: UpdateUserRequest) {
+  return apiRequest<ManagedUser>(`/api/users/${userId}`, { method: 'PUT', body: user, token });
+}
+
+export function updateUserPassword(token: string, userId: number, request: UpdateUserPasswordRequest) {
+  return apiRequest<void>(`/api/users/${userId}/password`, { method: 'PATCH', body: request, token });
+}
+
+export function deleteUser(token: string, userId: number) {
+  return apiRequest<void>(`/api/users/${userId}`, { method: 'DELETE', token });
 }

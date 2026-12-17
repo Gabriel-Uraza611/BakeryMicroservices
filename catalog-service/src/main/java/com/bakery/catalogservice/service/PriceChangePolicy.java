@@ -1,26 +1,17 @@
 package com.bakery.catalogservice.service;
 
+import com.bakery.catalogservice.client.WorkdayStatusClient;
 import com.bakery.catalogservice.exception.PriceChangeNotAllowedException;
 import java.math.BigDecimal;
-import java.time.Clock;
-import java.time.LocalTime;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 @Component
 public class PriceChangePolicy {
 
-    private final Clock clock;
-    private final LocalTime workdayStart;
-    private final LocalTime workdayEnd;
+    private final WorkdayStatusClient workdayStatusClient;
 
-    public PriceChangePolicy(
-            Clock clock,
-            @Value("${app.workday.start:06:00}") String workdayStart,
-            @Value("${app.workday.end:20:00}") String workdayEnd) {
-        this.clock = clock;
-        this.workdayStart = LocalTime.parse(workdayStart);
-        this.workdayEnd = LocalTime.parse(workdayEnd);
+    public PriceChangePolicy(WorkdayStatusClient workdayStatusClient) {
+        this.workdayStatusClient = workdayStatusClient;
     }
 
     public void validatePriceChange(BigDecimal currentPrice, BigDecimal newPrice) {
@@ -28,11 +19,9 @@ public class PriceChangePolicy {
             return;
         }
 
-        LocalTime now = LocalTime.now(clock);
-        if (!now.isBefore(workdayStart) && now.isBefore(workdayEnd)) {
+        if (!"CLOSED".equals(workdayStatusClient.getCurrentStatus().workdayState())) {
             throw new PriceChangeNotAllowedException(
-                    "Product prices can only be changed outside workday hours ("
-                            + workdayStart + "-" + workdayEnd + ")");
+                    "Product prices can only be changed after the current workday is closed");
         }
     }
 }

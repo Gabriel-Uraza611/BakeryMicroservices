@@ -11,16 +11,15 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { getDefaultProductTypeIcon, ProductIllustration } from '@/components/catalog/ProductIllustration';
-import { ApiError, createProduct, createProductType, deleteProduct, getProductTypes, getProducts, updateProduct, updateProductType } from '@/lib/api';
+import { ApiError, createProduct, createProductType, deleteProduct, getProductTypes, getProducts, getWorkdayAccess, updateProduct, updateProductType } from '@/lib/api';
 import { getIconComponent, getProductTypeIcon, getProductTypeIconId, productTypeIcons, saveProductTypeIcon, type ProductTypeIconId } from '@/lib/product-icons';
-import { isPriceChangeAllowed } from '@/lib/price-policy';
 import { useAuthStore } from '@/store/auth-store';
 import type { Product, ProductType } from '@/types/catalog';
 
@@ -124,7 +123,7 @@ function ProductCard({
           type="button"
           onClick={() => onEditPrice(product)}
           disabled={!canChangePrice}
-          title={canChangePrice ? 'Cambiar precio' : 'No puedes cambiar el precio hasta que se cierre la jornada.'}
+          title={canChangePrice ? 'Cambiar precio' : 'Solo puedes cambiar el precio después de cerrar la jornada.'}
           className="mt-2 inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-oven-700 transition hover:bg-oven-50 hover:text-oven-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-oven-500 disabled:cursor-not-allowed disabled:bg-espresso-900/5 disabled:text-espresso-700/40"
         >
           <DollarSign className="size-3.5" /> Cambiar precio
@@ -132,7 +131,7 @@ function ProductCard({
         {!canChangePrice ? (
           <p className="mt-1 flex items-start justify-center gap-1 text-[0.65rem] leading-4 text-espresso-700/50">
             <Clock3 className="mt-0.5 size-3 shrink-0" />
-            <span>No puedes cambiar el precio hasta que se cierre la jornada.</span>
+            <span>Solo puedes cambiar el precio después de cerrar la jornada.</span>
           </p>
         ) : null}
       </div>
@@ -169,7 +168,7 @@ function EditProductPriceDialog({
     },
     onError: (error) => {
       if (error instanceof ApiError && error.status === 409) {
-        toast.error('No puedes cambiar el precio hasta que se cierre la jornada.');
+        toast.error('Solo puedes cambiar el precio después de cerrar la jornada.');
         return;
       }
       toast.error(error instanceof ApiError ? error.message : 'No se pudo cambiar el precio.');
@@ -200,7 +199,7 @@ function EditProductPriceDialog({
 
         {!canChangePrice ? (
           <p role="status" className="mt-6 rounded-2xl border border-oven-200 bg-oven-50 px-4 py-3 text-sm leading-5 text-espresso-700">
-            No puedes cambiar el precio hasta que se cierre la jornada.
+            Solo puedes cambiar el precio después de cerrar la jornada.
           </p>
         ) : null}
 
@@ -499,16 +498,6 @@ export function InventoryPage() {
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [showTypesDialog, setShowTypesDialog] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
-  const [canChangePrices, setCanChangePrices] = useState(() => isPriceChangeAllowed());
-
-  useEffect(() => {
-    const intervalId = window.setInterval(() => {
-      setCanChangePrices(isPriceChangeAllowed());
-    }, 30_000);
-
-    return () => window.clearInterval(intervalId);
-  }, []);
-
   const productsQuery = useQuery({
     queryKey: ['products'],
     queryFn: () => getProducts(token!),
@@ -519,6 +508,13 @@ export function InventoryPage() {
     queryFn: () => getProductTypes(token!),
     enabled: Boolean(token),
   });
+  const workdayAccessQuery = useQuery({
+    queryKey: ['workday-access'],
+    queryFn: () => getWorkdayAccess(token!),
+    enabled: Boolean(token),
+    refetchInterval: 15_000,
+  });
+  const canChangePrices = workdayAccessQuery.data?.workdayState === 'CLOSED';
 
   const deleteMutation = useMutation({
     mutationFn: (product: Product) => deleteProduct(token!, product.id),

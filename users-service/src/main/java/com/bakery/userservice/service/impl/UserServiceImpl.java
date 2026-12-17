@@ -2,6 +2,7 @@ package com.bakery.userservice.service.impl;
 
 import com.bakery.userservice.dto.request.CreateUserRequest;
 import com.bakery.userservice.dto.request.UpdateUserRequest;
+import com.bakery.userservice.dto.request.UpdateUserPasswordRequest;
 import com.bakery.userservice.dto.response.UserResponse;
 import com.bakery.userservice.entity.Role;
 import com.bakery.userservice.entity.User;
@@ -77,6 +78,14 @@ public class UserServiceImpl implements UserService {
         user.setActive(request.active());
         user.setRole(role);
         return UserMapper.toResponse(userRepository.save(user));
+    }
+
+    @Override
+    @Transactional
+    public void updatePassword(Long id, UpdateUserPasswordRequest request) {
+        User user = findUser(id);
+        user.setPasswordHash(passwordEncoder.encode(request.password()));
+        userRepository.save(user);
     }
 
     @Override
