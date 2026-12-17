@@ -9,4 +9,6 @@ public interface ProductTypeRepository extends JpaRepository<ProductType, Long> 
     Optional<ProductType> findByName(String name);
 
     boolean existsByName(String name);
+
+    boolean existsByNameAndIdNot(String name, Long id);
 }

@@ -10,7 +10,6 @@ CREATE TABLE IF NOT EXISTS products (
     id BIGSERIAL PRIMARY KEY,
     name VARCHAR(100) NOT NULL UNIQUE,
     price NUMERIC(12, 2) NOT NULL,
-    active BOOLEAN NOT NULL DEFAULT TRUE,
     type_id BIGINT NOT NULL,
     CONSTRAINT fk_products_type FOREIGN KEY (type_id) REFERENCES product_types (id),
     CONSTRAINT chk_products_price CHECK (price > 0)
@@ -27,8 +26,8 @@ INSERT INTO product_types (name) VALUES
     ('pan')
 ON CONFLICT (name) DO NOTHING;
 
-INSERT INTO products (name, price, active, type_id)
-SELECT seed.name, seed.price, TRUE, pt.id
+INSERT INTO products (name, price, type_id)
+SELECT seed.name, seed.price, pt.id
 FROM (VALUES
     ('pandebono', 2500.00, 'parva'),
     ('churro', 2500.00, 'parva'),

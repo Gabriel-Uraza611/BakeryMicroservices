@@ -63,6 +63,11 @@ Cada producto tiene: identificador único, nombre, precio y un **tipo** (tabla
 - `otras bebidas` — cerveza, milo, cafe, chocolate
 - `pan` — baguette, campesino, aliñado, queso, blandito, integral, de la abuela, chocha
 
+Los productos no tienen estado activo/inactivo: se asume que todos están siempre
+disponibles para la venta mientras existan en el catálogo. Si un producto deja de
+ofrecerse, se elimina del catálogo; los pedidos históricos no se afectan porque
+guardan su propio snapshot de nombre y precio.
+
 
 ### 1.5 Jornada (`shift`)
 - Botón **"Cerrar jornada"** en la interfaz.
@@ -133,7 +138,7 @@ Cada producto tiene: identificador único, nombre, precio y un **tipo** (tabla
   FK) y copia en `order_items` un snapshot de `product_name`, `type_name` y `unit_price`
   para conservar historial y calcular estadísticas sin depender de `catalog-service`.
 - Única comunicación HTTP entre servicios: `orders-service` → `catalog-service` al crear un
-  pedido/ítem, para validar que el producto exista/esté activo y obtener su precio vigente.
+  pedido/ítem, para validar que el producto exista y obtener su precio vigente.
   El frontend nunca fija el precio final; el total se calcula en backend.
 - **Cálculo de totales en un solo lugar:** en `orders-service`, una única función/servicio
   calcula `subtotal = quantity * unit_price` por ítem y
@@ -206,7 +211,6 @@ erDiagram
         bigint id PK
         varchar name
         numeric price "current price"
-        boolean active
         bigint type_id FK
     }
     PRODUCT_TYPES ||--o{ PRODUCTS : "classifies"
@@ -302,15 +306,15 @@ Notas sobre campos y reglas:
   - `UNIQUE (shift_id, product_id)` (no registrar dos veces el mismo producto en una
     jornada).
   - `CHECK` `quantity > 0`.
-- `products`: `CHECK` `price > 0`; `product_types.name` único; `products.name` único (o
-  único por tipo, a definir al implementar).
+- `products`: `CHECK` `price > 0`; `product_types.name` único; `products.name` único
+  global (confirmado). Sin columna `active`: los productos siempre están disponibles.
 - `users`: `username` único; `roles.name` único.
 
 ### 2.6 Endpoints previstos (MVP; se concretan por servicio)
 - **users:** `POST /api/auth/login`, `POST /api/auth/register`, CRUD `/api/users`,
   `GET /api/roles`.
 - **catalog:** CRUD `/api/product-types`, CRUD `/api/products`
-  (`GET /api/products?typeId=&search=&active=true`).
+  (`GET /api/products?typeId=&search=`).
 - **orders:** `GET/POST /api/orders`, `GET /api/orders/{id}`,
   `POST /api/orders/{id}/items`, `PATCH /api/orders/{id}/pay`,
   `PATCH /api/orders/{id}/cancel`,
@@ -339,7 +343,7 @@ Login con `username`. Si la UI muestra correo: `<username>@bakery` (no se almace
 
 ### 3.2 Tipos de producto y productos con precio
 Precios asignados dentro de los rangos acordados: parva 2.000–5.000; desayunos
-9.000–12.000; bebidas y panes 4.000–8.000. Todos los productos se siembran activos.
+9.000–12.000; bebidas y panes 4.000–8.000. Todos los productos están siempre disponibles.
 
 | Tipo | Producto | Precio (COP) |
 |---|---|---|
@@ -519,4 +523,13 @@ Precios asignados dentro de los rangos acordados: parva 2.000–5.000; desayunos
   solo `ADMIN`), respuestas JSON 401/403, y pruebas unitarias (`JwtServiceTest`,
   `AuthServiceImplTest`, `UserServiceImplTest`). `PUT /api/users/{id}` no modifica la
   contraseña; solo nombre, username, estado y rol.
-- Pendiente: **Paso 2** — `catalog-service`.
+- **Paso 2.1 (completado):** `catalog-service` dominio y persistencia: proyecto Spring
+  Boot 4.2.0 + Java 25 + Maven Wrapper, entidades `ProductType`/`Product`,
+  repositorios, DTOs, `application.yml` con `sslmode` y `database/catalog-db/init.sql`
+  (6 tipos y 34 productos) ejecutado en Neon con `ddl-auto=validate`.
+- **Paso 2.2 (completado):** API REST de `catalog-service` (`/api/product-types`,
+  `/api/products` con filtros `typeId` y `search`), validaciones, manejo global de
+  errores, mappers y pruebas unitarias de servicios. Los productos no tienen estado
+  activo/inactivo (decisión confirmada: siempre disponibles).
+- Pendiente: **Paso 2.3** — seguridad JWT, autorización por rol y regla horaria de
+  cambio de precios en `catalog-service`.

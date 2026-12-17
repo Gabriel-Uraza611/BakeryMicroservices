@@ -6,7 +6,6 @@ public record ProductResponse(
         Long id,
         String name,
         BigDecimal price,
-        boolean active,
         Long typeId,
         String typeName) {
 }
