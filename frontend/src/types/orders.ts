@@ -61,3 +61,41 @@ export interface WorkdayAccess {
   startTime: string;
   closeTime: string;
 }
+
+export interface DailyStats {
+  workdayId: number;
+  date: string;
+  state: 'OPEN' | 'CLOSED';
+  totalOrdersPaid: number;
+  totalProductsSold: number;
+  totalSales: number;
+  averageTicket: number;
+}
+
+export interface ProductStats {
+  productId: number;
+  productName: string;
+  typeName: string;
+  unitsSold: number;
+  ordersCount: number;
+  revenue: number;
+}
+
+export interface HourStats {
+  hour: number;
+  ordersCount: number;
+  sales: number;
+}
+
+export interface StatsSummary {
+  workdayId: number;
+  date: string;
+  totalOrdersPaid: number;
+  totalProductsSold: number;
+  totalSales: number;
+  averageTicket: number;
+  mostSoldProduct: ProductStats | null;
+  leastSoldProduct: ProductStats | null;
+  products: ProductStats[];
+  ordersByHour: HourStats[];
+}

@@ -1,6 +1,6 @@
 import type { ApiErrorPayload, LoginRequest, LoginResponse } from '@/types/auth';
 import type { CreateProductRequest, Product, ProductType, CreateProductTypeRequest, UpdateProductRequest, UpdateProductTypeRequest } from '@/types/catalog';
-import type { AddOrderItemRequest, CreateOrderRequest, Order, OrderSummary, UpdateOrderItemRequest, Workday, WorkdayAccess } from '@/types/orders';
+import type { AddOrderItemRequest, CreateOrderRequest, DailyStats, Order, OrderSummary, StatsSummary, UpdateOrderItemRequest, Workday, WorkdayAccess } from '@/types/orders';
 import type { CreateUserRequest, ManagedUser, UpdateUserPasswordRequest, UpdateUserRequest, UserRole } from '@/types/users';
 
 export const API_URL = (import.meta.env.VITE_API_URL ?? 'http://localhost:8080').replace(
@@ -160,6 +160,16 @@ export function getCurrentWorkday(token: string) {
 
 export function getWorkdayAccess(token: string) {
   return apiRequest<WorkdayAccess>('/api/workdays/access', { token });
+}
+
+export function getWorkdayStats(token: string, from: string, to: string) {
+  const params = new URLSearchParams({ from, to });
+  return apiRequest<DailyStats[]>(`/api/stats/workdays?${params}`, { token });
+}
+
+export function getStatsSummary(token: string, workdayId: number) {
+  const params = new URLSearchParams({ workdayId: workdayId.toString() });
+  return apiRequest<StatsSummary>(`/api/stats/summary?${params}`, { token });
 }
 
 export function getOrders(token: string, workdayId: number) {
