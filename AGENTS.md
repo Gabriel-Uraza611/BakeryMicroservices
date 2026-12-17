@@ -637,5 +637,10 @@ Precios asignados dentro de los rangos acordados: parva 2.000–5.000; desayunos
   (`401`, `403` de jornada y fallo de red), auto-inicio de jornada para `CASHIER`,
   redirección por rol a `/caja` o `/admin` y rutas protegidas. Pendiente construir caja,
   panel admin, estadísticas y sobrantes.
-- Pendiente: **Paso 5.2+** — `frontend` de caja, panel admin, estadísticas y sobrantes,
+- **Paso 5.2 (sidebar de administración implementado, pendiente de revisión):** layout
+  colapsado con iconos para Caja, Inventario, Estadísticas y Usuarios, tooltips, estado
+  activo, cierre de sesión y rutas anidadas `/admin/*` con `/admin/inventario` como
+  sección inicial. El contenido de las secciones es provisional hasta definir el
+  inventario y los demás módulos.
+- Pendiente: **Paso 5.3+** — `frontend` de inventario, caja, estadísticas y usuarios,
   construido de forma iterativa con revisión del usuario.

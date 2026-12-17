@@ -4,6 +4,7 @@ import { Toaster } from 'sonner';
 import { RequireAuth } from '@/components/RequireAuth';
 import { homeForRole, ROLE_ADMIN, ROLE_CASHIER } from '@/lib/auth';
 import { AdminPage } from '@/pages/AdminPage';
+import { AdminSectionPage } from '@/pages/AdminSectionPage';
 import { CashierPage } from '@/pages/CashierPage';
 import { LoginPage } from '@/pages/LoginPage';
 import { useAuthStore } from '@/store/auth-store';
@@ -65,7 +66,13 @@ export default function App() {
                 <AdminPage />
               </RequireAuth>
             }
-          />
+          >
+            <Route index element={<Navigate to="inventario" replace />} />
+            <Route path="caja" element={<AdminSectionPage />} />
+            <Route path="inventario" element={<AdminSectionPage />} />
+            <Route path="estadisticas" element={<AdminSectionPage />} />
+            <Route path="usuarios" element={<AdminSectionPage />} />
+          </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>
