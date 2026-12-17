@@ -2,6 +2,8 @@
 
 Sistema de gestión para panadería basado en microservicios. Proyecto final de Desarrollo de Software III.
 
+MVP académico de ingeniería de software.
+
 ## Requisitos
 
 - Java 25
