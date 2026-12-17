@@ -1,0 +1,207 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+RUN_DIR="$ROOT_DIR/.run"
+LOG_DIR="$RUN_DIR/logs"
+PID_FILE="$RUN_DIR/pids"
+ENV_FILE="$ROOT_DIR/.env"
+
+usage() {
+  cat <<'EOF'
+Uso: ./back_init [--build | --stop | --help]
+
+  (sin opciones)  Inicia users-service, catalog-service, orders-service y api-gateway.
+  --build         Recompila los cuatro proyectos antes de iniciarlos.
+  --stop          Detiene los servicios iniciados por este script.
+  --help          Muestra esta ayuda.
+
+Los logs quedan en .run/logs/ y los PIDs en .run/pids.
+Presiona Ctrl+C para detener todos los servicios iniciados.
+EOF
+}
+
+case "${1:-}" in
+  --help|-h)
+    usage
+    exit 0
+    ;;
+  --stop)
+    if [ ! -f "$PID_FILE" ]; then
+      echo "No hay servicios registrados por back_init."
+      exit 0
+    fi
+
+    while read -r name pid; do
+      if [ -n "${pid:-}" ] && kill -0 "$pid" 2>/dev/null; then
+        kill "$pid" 2>/dev/null || true
+        echo "Detenido $name (PID $pid)"
+      fi
+    done < "$PID_FILE"
+
+    : > "$PID_FILE"
+    exit 0
+    ;;
+  --build)
+    BUILD=1
+    ;;
+  "")
+    BUILD=0
+    ;;
+  *)
+    usage
+    exit 1
+    ;;
+esac
+
+if [ ! -f "$ENV_FILE" ]; then
+  echo "ERROR: no existe $ENV_FILE. Copia .env.example a .env y completa las credenciales."
+  exit 1
+fi
+
+if ! command -v java >/dev/null 2>&1; then
+  echo "ERROR: Java no está instalado o no está en el PATH."
+  exit 1
+fi
+
+set -a
+# shellcheck disable=SC1090
+source "$ENV_FILE"
+set +a
+
+USERS_PORT="${USERS_SERVICE_PORT:-8081}"
+CATALOG_PORT="${CATALOG_SERVICE_PORT:-8082}"
+ORDERS_PORT="${ORDERS_SERVICE_PORT:-8083}"
+GATEWAY_PORT_VALUE="${GATEWAY_PORT:-8080}"
+
+SERVICES=(
+  "users-service:$ROOT_DIR/users-service:users-service/target/users-service-0.0.1-SNAPSHOT.jar:$USERS_PORT"
+  "catalog-service:$ROOT_DIR/catalog-service:catalog-service/target/catalog-service-0.0.1-SNAPSHOT.jar:$CATALOG_PORT"
+  "orders-service:$ROOT_DIR/orders-service:orders-service/target/orders-service-0.0.1-SNAPSHOT.jar:$ORDERS_PORT"
+  "api-gateway:$ROOT_DIR/api-gateway:api-gateway/target/api-gateway-0.0.1-SNAPSHOT.jar:$GATEWAY_PORT_VALUE"
+)
+
+mkdir -p "$LOG_DIR"
+: > "$PID_FILE"
+
+PIDS=()
+
+cleanup() {
+  local exit_code="${1:-$?}"
+  trap - EXIT INT TERM
+
+  if [ "${#PIDS[@]}" -gt 0 ]; then
+    echo
+    echo "Deteniendo servicios..."
+    for pid in "${PIDS[@]}"; do
+      kill "$pid" 2>/dev/null || true
+    done
+    wait "${PIDS[@]}" 2>/dev/null || true
+  fi
+
+  : > "$PID_FILE"
+  exit "$exit_code"
+}
+
+trap cleanup EXIT
+trap 'cleanup 130' INT TERM
+
+port_in_use() {
+  (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null
+}
+
+build_service() {
+  local name="$1"
+  local dir="$2"
+
+  if [ "$BUILD" -eq 1 ] || [ ! -f "$ROOT_DIR/$3" ]; then
+    echo "Compilando $name..."
+    (cd "$dir" && ./mvnw -q -DskipTests package)
+  fi
+}
+
+for entry in "${SERVICES[@]}"; do
+  IFS=':' read -r name dir jar port <<< "$entry"
+  build_service "$name" "$dir" "$jar"
+done
+
+for entry in "${SERVICES[@]}"; do
+  IFS=':' read -r name dir jar port <<< "$entry"
+
+  if port_in_use "$port"; then
+    echo "ERROR: el puerto $port ya está en uso. Detén el proceso que lo ocupa antes de ejecutar ./back_init."
+    exit 1
+  fi
+done
+
+echo "Iniciando servicios del backend..."
+
+for entry in "${SERVICES[@]}"; do
+  IFS=':' read -r name dir jar port <<< "$entry"
+  log_file="$LOG_DIR/$name.log"
+  : > "$log_file"
+
+  java -jar "$ROOT_DIR/$jar" > "$log_file" 2>&1 &
+  pid=$!
+  PIDS+=("$pid")
+  printf '%s %s\n' "$name" "$pid" >> "$PID_FILE"
+  echo "  $name -> puerto $port (PID $pid)"
+done
+
+wait_for_service() {
+  local name="$1"
+  local port="$2"
+  local pid="$3"
+  local log_file="$LOG_DIR/$name.log"
+
+  for _ in $(seq 1 60); do
+    if ! kill -0 "$pid" 2>/dev/null; then
+      echo "ERROR: $name terminó antes de abrir el puerto $port. Últimas líneas del log:"
+      tail -n 30 "$log_file" || true
+      exit 1
+    fi
+
+    if port_in_use "$port"; then
+      return 0
+    fi
+
+    sleep 1
+  done
+
+  echo "ERROR: $name no abrió el puerto $port a tiempo. Últimas líneas del log:"
+  tail -n 30 "$log_file" || true
+  exit 1
+}
+
+for entry in "${SERVICES[@]}"; do
+  IFS=':' read -r name dir jar port <<< "$entry"
+  pid=""
+  while read -r pid_name pid_value; do
+    if [ "$pid_name" = "$name" ]; then
+      pid="$pid_value"
+      break
+    fi
+  done < "$PID_FILE"
+
+  wait_for_service "$name" "$port" "$pid"
+done
+
+echo
+echo "Backend listo:"
+echo "  Gateway:  http://localhost:$GATEWAY_PORT_VALUE"
+echo "  Users:    http://localhost:$USERS_PORT"
+echo "  Catalog:  http://localhost:$CATALOG_PORT"
+echo "  Orders:   http://localhost:$ORDERS_PORT"
+echo "  Logs:     $LOG_DIR"
+echo
+echo "Presiona Ctrl+C para detener todos los servicios."
+
+while true; do
+  for pid in "${PIDS[@]}"; do
+    if ! kill -0 "$pid" 2>/dev/null; then
+      echo "Un servicio se detuvo inesperadamente. Revisa los logs en $LOG_DIR."
+      exit 1
+    fi
+  done
+  sleep 1
+done

@@ -1,2 +1,44 @@
 # BakeryMicroservices
-Proyecto final de Desarrollo de Software 3 donde se aplican conocimientos de Microservicios
+
+Sistema de gestión para panadería basado en microservicios. Proyecto final de Desarrollo de Software III.
+
+## Requisitos
+
+- Java 25
+- Node.js y npm
+- Archivo `.env` en la raíz (copiar desde `.env.example`)
+
+## Backend
+
+```bash
+./back_init
+```
+
+Inicia `users-service`, `catalog-service`, `orders-service` y `api-gateway`. Los logs quedan en `.run/logs/`. Usa `Ctrl+C` para detenerlos.
+
+Opciones:
+
+```bash
+./back_init --build
+./back_init --stop
+./back_init --help
+```
+
+## Frontend
+
+En otra terminal:
+
+```bash
+./front_init
+```
+
+Disponible en `http://localhost:5173`. Instala dependencias si falta `node_modules`.
+
+## Acceso de prueba
+
+| Rol | Usuario | Contraseña |
+|---|---|---|
+| Admin | `JesuCristo` | `YoSoyElSalvador` |
+| Cajero | `JuanElAmado` | `EnElPrincipioOmg` |
+
+El cajero solo puede iniciar sesión desde las 06:00.

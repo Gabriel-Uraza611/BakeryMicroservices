@@ -62,3 +62,6 @@ Thumbs.db
 # Docker / local data
 postgres-data/
 *.pid
+
+# Local run artifacts (back_init)
+.run/
