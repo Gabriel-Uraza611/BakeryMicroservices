@@ -1,0 +1,19 @@
+server:
+  port: ${USERS_SERVICE_PORT:8081}
+
+spring:
+  application:
+    name: users-service
+  datasource:
+    url: jdbc:postgresql://${USERS_DB_HOST:localhost}:${USERS_DB_PORT:5433}/${USERS_DB_NAME:users_db}?sslmode=${USERS_DB_SSLMODE:prefer}
+    username: ${USERS_DB_USER:users_user}
+    password: ${USERS_DB_PASSWORD:change_me_users}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        format_sql: true
+    show-sql: false

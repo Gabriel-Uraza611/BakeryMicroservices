@@ -119,9 +119,14 @@ Cada producto tiene: identificador único, nombre, precio y un **tipo** (tabla
 | `frontend` | React + Vite: login, caja, productos, estadísticas, sobrantes | — | — |
 
 ### 2.2 Regla de propiedad de datos
-- Cada microservicio es dueño de su base de datos y de su contenedor PostgreSQL.
-- **3 contenedores PostgreSQL separados** (`users-db`, `catalog-db`, `orders-db`), cada uno
-  con volumen, healthcheck y credenciales propias.
+- Cada microservicio es dueño de su base de datos lógica.
+- **Opción A confirmada (solo Neon):** las 3 bases viven en el proyecto gestionado de
+  Neon llamado `Bakery`, branch `production`: `users_db`, `catalog_db` y `orders_db`.
+  No se levantan contenedores PostgreSQL locales en `docker-compose`; los servicios se
+  conectan a Neon por variables de entorno. Credenciales reales solo en `.env`
+  (ignorado por git); `.env.example` contiene placeholders.
+- Conexión a Neon por JDBC con `sslmode=require`; host, puerto, usuario y contraseña se
+  toman de variables `USERS_DB_*`, `CATALOG_DB_*` y `ORDERS_DB_*`.
 - Ningún servicio consulta tablas de otro servicio ni existen FK entre bases de datos
   distintas.
 - `orders-service` guarda `product_id` y `cashier_id` como identificadores externos (sin
@@ -158,7 +163,8 @@ Cada producto tiene: identificador único, nombre, precio y un **tipo** (tabla
 ### 2.4 Puertos y rutas (Borrador de Paso 0 — se ajusta al generar cada servicio)
 - Host: `frontend` 5173 (dev) / 3000→80 (contenedor), `api-gateway` 8080.
 - Internos (red Docker): `users-service` 8081, `catalog-service` 8082,
-  `orders-service` 8083; cada `postgres` en 5432 dentro de su contenedor.
+  `orders-service` 8083. Las bases de datos son externas en Neon (puerto 5432 vía
+  variables de entorno).
 - Rutas del gateway:
   - `/api/auth/**`, `/api/users/**`, `/api/roles/**` → `users-service`
   - `/api/product-types/**`, `/api/products/**` → `catalog-service`
@@ -459,7 +465,11 @@ Precios asignados dentro de los rangos acordados: parva 2.000–5.000; desayunos
 - Java 25 + Spring Boot (versión estable compatible a verificar) + Maven Wrapper.
 - Spring Web, Spring Data JPA, PostgreSQL, Spring Validation, Spring Security + JWT
   mínimo, Spring Cloud Gateway para el gateway.
-- 3 contenedores PostgreSQL independientes (uno por microservicio).
+- **Base de datos (Opción A confirmada):** PostgreSQL gestionado en Neon, proyecto
+  `Bakery`, branch `production`, con 3 bases separadas (`users_db`, `catalog_db`,
+  `orders_db`). Sin contenedores PostgreSQL locales en `docker-compose`.
+- Conexión Neon por JDBC con `sslmode=require`; credenciales reales solo en `.env`
+  (ignorado por git) y placeholders en `.env.example`.
 - React + Vite para el frontend.
 - Fecha/hora del sistema con `TZ=America/Bogota`; inyectar `Clock` para pruebas.
 - DTOs separados de entidades; nunca exponer entidades JPA.
@@ -490,6 +500,13 @@ Precios asignados dentro de los rangos acordados: parva 2.000–5.000; desayunos
 
 ## 7. Estado actual del proyecto
 
-- **Paso 0 (este):** `AGENTS.md`, `.gitignore` ampliado, `.env.example` y estructura de
-  carpetas base. Sin código de aplicación todavía.
-- Pendiente: Paso 1 (`users-service`).
+- **Paso 0:** repo, `AGENTS.md`, `.gitignore`, `.env.example` y estructura base.
+- **Paso 1.1 (completado):** `users-service` dominio y persistencia: Spring Boot 4.2.0 +
+  Java 25 + Maven Wrapper, entidades `Role`/`User`, repositorios, DTOs,
+  `application.yml` con `sslmode` y `database/users-db/init.sql`.
+- **Neon (Opción A):** proyecto `Bakery` (branch `production`) con `users_db`,
+  `catalog_db` y `orders_db`; `users_db` inicializada con roles y usuarios seed; conexión
+  JDBC validada con `ddl-auto=validate`. Credenciales reales solo en `.env`
+  (git-ignored).
+- Pendiente: **Paso 1.2** — API de `users-service` (controladores, validación, manejo de
+  errores) y luego **Paso 1.3** (lógica de negocio, JWT/seguridad, pruebas).
