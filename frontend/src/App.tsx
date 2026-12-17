@@ -69,7 +69,7 @@ export default function App() {
             }
           >
             <Route index element={<Navigate to="inventario" replace />} />
-            <Route path="caja" element={<AdminSectionPage />} />
+            <Route path="caja" element={<CashierPage embedded />} />
             <Route path="inventario" element={<InventoryPage />} />
             <Route path="estadisticas" element={<AdminSectionPage />} />
             <Route path="usuarios" element={<AdminSectionPage />} />

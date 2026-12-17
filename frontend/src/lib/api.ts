@@ -1,5 +1,6 @@
 import type { ApiErrorPayload, LoginRequest, LoginResponse } from '@/types/auth';
 import type { CreateProductRequest, Product, ProductType, CreateProductTypeRequest, UpdateProductRequest, UpdateProductTypeRequest } from '@/types/catalog';
+import type { AddOrderItemRequest, CreateOrderRequest, Order, OrderSummary, UpdateOrderItemRequest, Workday, WorkdayAccess } from '@/types/orders';
 
 export const API_URL = (import.meta.env.VITE_API_URL ?? 'http://localhost:8080').replace(
   /\/$/,
@@ -99,7 +100,7 @@ export function login(credentials: LoginRequest) {
 }
 
 export function startCurrentWorkday(token: string) {
-  return apiRequest<unknown>('/api/workdays/current/start', {
+  return apiRequest<Workday>('/api/workdays/current/start', {
     method: 'POST',
     token,
   });
@@ -148,6 +149,55 @@ export function updateProduct(token: string, productId: number, product: UpdateP
 export function deleteProduct(token: string, productId: number) {
   return apiRequest<void>(`/api/products/${productId}`, {
     method: 'DELETE',
+    token,
+  });
+}
+
+export function getCurrentWorkday(token: string) {
+  return apiRequest<Workday>('/api/workdays/current', { token });
+}
+
+export function getWorkdayAccess(token: string) {
+  return apiRequest<WorkdayAccess>('/api/workdays/access', { token });
+}
+
+export function getOrders(token: string, workdayId: number) {
+  const params = new URLSearchParams({ workdayId: workdayId.toString() });
+  return apiRequest<OrderSummary[]>(`/api/orders?${params}`, { token });
+}
+
+export function getOrder(token: string, orderId: number) {
+  return apiRequest<Order>(`/api/orders/${orderId}`, { token });
+}
+
+export function createOrder(token: string, order: CreateOrderRequest) {
+  return apiRequest<Order>('/api/orders', { method: 'POST', body: order, token });
+}
+
+export function addOrderItem(token: string, orderId: number, item: AddOrderItemRequest) {
+  return apiRequest<Order>(`/api/orders/${orderId}/items`, { method: 'POST', body: item, token });
+}
+
+export function updateOrderItem(token: string, orderId: number, itemId: number, item: UpdateOrderItemRequest) {
+  return apiRequest<Order>(`/api/orders/${orderId}/items/${itemId}`, { method: 'PUT', body: item, token });
+}
+
+export function deleteOrderItem(token: string, orderId: number, itemId: number) {
+  return apiRequest<Order>(`/api/orders/${orderId}/items/${itemId}`, { method: 'DELETE', token });
+}
+
+export function payOrder(token: string, orderId: number) {
+  return apiRequest<Order>(`/api/orders/${orderId}/pay`, { method: 'PATCH', token });
+}
+
+export function cancelOrder(token: string, orderId: number) {
+  return apiRequest<Order>(`/api/orders/${orderId}/cancel`, { method: 'PATCH', token });
+}
+
+export function closeCurrentWorkday(token: string, confirmation: string) {
+  return apiRequest<Workday>('/api/workdays/current/close', {
+    method: 'POST',
+    body: { confirmation },
     token,
   });
 }
