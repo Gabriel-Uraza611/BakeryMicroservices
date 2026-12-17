@@ -508,5 +508,8 @@ Precios asignados dentro de los rangos acordados: parva 2.000–5.000; desayunos
   `catalog_db` y `orders_db`; `users_db` inicializada con roles y usuarios seed; conexión
   JDBC validada con `ddl-auto=validate`. Credenciales reales solo en `.env`
   (git-ignored).
-- Pendiente: **Paso 1.2** — API de `users-service` (controladores, validación, manejo de
-  errores) y luego **Paso 1.3** (lógica de negocio, JWT/seguridad, pruebas).
+- **Paso 1.2 (completado):** API REST de `users-service` (`/api/users`, `/api/roles`),
+  validación, `GlobalExceptionHandler`, mappers, servicios CRUD con BCrypt y
+  `SecurityConfig` temporal permisivo.
+- Pendiente: **Paso 1.3** — `/api/auth` (login/registro), JWT, autorización por rol y
+  pruebas automáticas.
