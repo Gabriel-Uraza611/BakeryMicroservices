@@ -531,5 +531,16 @@ Precios asignados dentro de los rangos acordados: parva 2.000–5.000; desayunos
   `/api/products` con filtros `typeId` y `search`), validaciones, manejo global de
   errores, mappers y pruebas unitarias de servicios. Los productos no tienen estado
   activo/inactivo (decisión confirmada: siempre disponibles).
-- Pendiente: **Paso 2.3** — seguridad JWT, autorización por rol y regla horaria de
-  cambio de precios en `catalog-service`.
+- **Paso 2.3 (completado):** seguridad JWT y regla horaria en `catalog-service`:
+  `JwtDecoder` HS256 con `JWT_SECRET` compartido, `JwtAuthenticationFilter` con token
+  Bearer y claim `role`, `SecurityConfig` stateless. `GET /api/product-types/**` y
+  `GET /api/products/**` requieren usuario autenticado (`ADMIN` o `CASHIER`); crear,
+  actualizar y eliminar requieren `ADMIN`; respuestas JSON 401/403. `PriceChangePolicy`
+  usa `Clock` en la zona configurable (`TZ`, por defecto `America/Bogota`) y ventana
+  `JORNADA_START`/`JORNADA_END` (06:00–20:00 por defecto): cambiar el precio de un
+  producto existente dentro de la jornada responde 409 sin modificar datos; crear un
+  producto con precio inicial y actualizar sin cambiar el precio están permitidos en
+  cualquier horario. Pruebas unitarias y verificación e2e con tokens reales, ambos roles
+  y ventana horaria forzada.
+- Pendiente: **cierre del hito M2** — actualizar `docs/BITACORA.md`, commit y tag
+  `v0.2.0-catalog-service` (requiere autorización explícita de commit/push).

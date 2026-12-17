@@ -10,6 +10,7 @@ import com.bakery.catalogservice.exception.ResourceNotFoundException;
 import com.bakery.catalogservice.mapper.ProductMapper;
 import com.bakery.catalogservice.repository.ProductRepository;
 import com.bakery.catalogservice.repository.ProductTypeRepository;
+import com.bakery.catalogservice.service.PriceChangePolicy;
 import com.bakery.catalogservice.service.ProductService;
 import java.util.List;
 import org.springframework.stereotype.Service;
@@ -21,12 +22,15 @@ public class ProductServiceImpl implements ProductService {
 
     private final ProductRepository productRepository;
     private final ProductTypeRepository productTypeRepository;
+    private final PriceChangePolicy priceChangePolicy;
 
     public ProductServiceImpl(
             ProductRepository productRepository,
-            ProductTypeRepository productTypeRepository) {
+            ProductTypeRepository productTypeRepository,
+            PriceChangePolicy priceChangePolicy) {
         this.productRepository = productRepository;
         this.productTypeRepository = productTypeRepository;
+        this.priceChangePolicy = priceChangePolicy;
     }
 
     @Override
@@ -61,6 +65,7 @@ public class ProductServiceImpl implements ProductService {
             throw new ConflictException("Product already exists: " + request.name());
         }
         ProductType type = findType(request.typeId());
+        priceChangePolicy.validatePriceChange(product.getPrice(), request.price());
         product.setName(request.name());
         product.setPrice(request.price());
         product.setType(type);

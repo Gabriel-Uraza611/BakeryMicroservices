@@ -3,6 +3,7 @@ package com.bakery.catalogservice.service.impl;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -13,9 +14,11 @@ import com.bakery.catalogservice.dto.response.ProductResponse;
 import com.bakery.catalogservice.entity.Product;
 import com.bakery.catalogservice.entity.ProductType;
 import com.bakery.catalogservice.exception.ConflictException;
+import com.bakery.catalogservice.exception.PriceChangeNotAllowedException;
 import com.bakery.catalogservice.exception.ResourceNotFoundException;
 import com.bakery.catalogservice.repository.ProductRepository;
 import com.bakery.catalogservice.repository.ProductTypeRepository;
+import com.bakery.catalogservice.service.PriceChangePolicy;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
@@ -34,11 +37,15 @@ class ProductServiceImplTest {
     @Mock
     private ProductTypeRepository productTypeRepository;
 
+    @Mock
+    private PriceChangePolicy priceChangePolicy;
+
     private ProductServiceImpl productService;
 
     @BeforeEach
     void setUp() {
-        productService = new ProductServiceImpl(productRepository, productTypeRepository);
+        productService = new ProductServiceImpl(
+                productRepository, productTypeRepository, priceChangePolicy);
     }
 
     @Test
@@ -147,9 +154,31 @@ class ProductServiceImplTest {
         ProductResponse result = productService.update(1L,
                 new UpdateProductRequest("baguette", new BigDecimal("5200.00"), 6L));
 
+        verify(priceChangePolicy).validatePriceChange(
+                new BigDecimal("5000.00"), new BigDecimal("5200.00"));
         assertEquals(new BigDecimal("5200.00"), result.price());
         assertEquals(6L, result.typeId());
         assertEquals("pan", result.typeName());
+    }
+
+    @Test
+    void updateRejectsPriceChangeDuringShift() {
+        ProductType type = new ProductType("pan");
+        type.setId(6L);
+        Product product = new Product("baguette", new BigDecimal("5000.00"), type);
+        product.setId(1L);
+        when(productRepository.findById(1L)).thenReturn(Optional.of(product));
+        when(productRepository.existsByNameAndIdNot("baguette", 1L)).thenReturn(false);
+        when(productTypeRepository.findById(6L)).thenReturn(Optional.of(type));
+        doThrow(new PriceChangeNotAllowedException("Product prices can only be changed outside shift hours"))
+                .when(priceChangePolicy)
+                .validatePriceChange(new BigDecimal("5000.00"), new BigDecimal("5200.00"));
+
+        assertThrows(PriceChangeNotAllowedException.class, () -> productService.update(1L,
+                new UpdateProductRequest("baguette", new BigDecimal("5200.00"), 6L)));
+
+        assertEquals(new BigDecimal("5000.00"), product.getPrice());
+        verify(productRepository, never()).save(any());
     }
 
     @Test

@@ -17,3 +17,11 @@ spring:
       hibernate:
         format_sql: true
     show-sql: false
+
+app:
+  jwt:
+    secret: ${JWT_SECRET}
+  shift:
+    start: ${JORNADA_START:06:00}
+    end: ${JORNADA_END:20:00}
+    zone: ${TZ:America/Bogota}
