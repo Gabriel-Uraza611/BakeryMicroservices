@@ -8,6 +8,7 @@ MVP académico de ingeniería de software.
 
 - Java 25
 - Node.js y npm
+- Docker y Docker Compose
 - Archivo `.env` en la raíz (copiar desde `.env.example`)
 
 ## Backend
@@ -35,6 +36,29 @@ En otra terminal:
 ```
 
 Disponible en `http://localhost:5173`. Instala dependencias si falta `node_modules`.
+
+## Ejecutar con Docker Compose
+
+Docker Compose levanta los cuatro servicios Java y el frontend. Las bases de datos
+PostgreSQL siguen siendo las bases remotas de Neon configuradas en `.env`.
+
+1. Copia `.env.example` a `.env` y completa las credenciales de Neon y el secreto JWT.
+2. Desde la raíz del repositorio, construye e inicia el sistema:
+
+   ```bash
+   docker compose up --build
+   ```
+
+3. Abre `http://localhost:5173`. El API Gateway queda disponible en
+   `http://localhost:8080`.
+4. Para detener los contenedores, ejecuta:
+
+   ```bash
+   docker compose down
+   ```
+
+Los servicios internos se comunican por los nombres de servicio de Compose. No se
+publican sus puertos directamente en el host; el frontend consume el gateway.
 
 ## Acceso de prueba
 

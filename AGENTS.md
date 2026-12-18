@@ -644,3 +644,7 @@ Precios asignados dentro de los rangos acordados: parva 2.000–5.000; desayunos
   inventario y los demás módulos.
 - Pendiente: **Paso 5.3+** — `frontend` de inventario, caja, estadísticas y usuarios,
   construido de forma iterativa con revisión del usuario.
+- **Paso 6 (Docker Compose implementado, pendiente de revisión):** Dockerfiles
+  multi-stage para los cuatro servicios Java y el frontend, `docker-compose.yml` con
+  red interna, gateway y frontend publicados, `.dockerignore` y Nginx con fallback para
+  React Router. Las bases siguen siendo las remotas de Neon configuradas en `.env`.

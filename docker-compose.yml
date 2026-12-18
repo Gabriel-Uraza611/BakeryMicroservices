@@ -1,0 +1,61 @@
+services:
+  users-service:
+    build:
+      context: .
+      dockerfile: users-service/Dockerfile
+    env_file: .env
+    environment:
+      USERS_SERVICE_PORT: 8081
+      ORDERS_SERVICE_URL: http://orders-service:8083
+    restart: unless-stopped
+
+  catalog-service:
+    build:
+      context: .
+      dockerfile: catalog-service/Dockerfile
+    env_file: .env
+    environment:
+      CATALOG_SERVICE_PORT: 8082
+      ORDERS_SERVICE_URL: http://orders-service:8083
+    restart: unless-stopped
+
+  orders-service:
+    build:
+      context: .
+      dockerfile: orders-service/Dockerfile
+    env_file: .env
+    environment:
+      ORDERS_SERVICE_PORT: 8083
+      CATALOG_SERVICE_URL: http://catalog-service:8082
+    restart: unless-stopped
+
+  api-gateway:
+    build:
+      context: .
+      dockerfile: api-gateway/Dockerfile
+    env_file: .env
+    environment:
+      GATEWAY_PORT: 8080
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
+      USERS_SERVICE_URL: http://users-service:8081
+      CATALOG_SERVICE_URL: http://catalog-service:8082
+      ORDERS_SERVICE_URL: http://orders-service:8083
+    ports:
+      - "${GATEWAY_PORT:-8080}:8080"
+    depends_on:
+      - users-service
+      - catalog-service
+      - orders-service
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        VITE_API_URL: http://localhost:${GATEWAY_PORT:-8080}
+    ports:
+      - "${FRONTEND_PORT:-5173}:80"
+    depends_on:
+      - api-gateway
+    restart: unless-stopped
